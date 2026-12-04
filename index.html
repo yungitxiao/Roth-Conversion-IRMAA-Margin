@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 Roth Conversion &amp; Medicare IRMAA Margin Calculator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div class="badge-row">
+        <span class="badge">2026 Tax Year &rarr; 2028 IRMAA Lookback</span>
+        <span class="badge badge-secondary" id="benchmarkBadge">Projected 2028 Thresholds</span>
+      </div>
+      <h1>Roth Conversion &amp; Medicare IRMAA Margin Calculator</h1>
+      <p class="subtitle">
+        Estimate your safe Roth conversion room before triggering a $1 Medicare Part B &amp; Part D IRMAA cliff.
+      </p>
+    </header>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1. Filing &amp; Benchmark Settings</h2>
+        <form id="irmaaForm" autocomplete="off">
+          <div class="form-row">
+            <label for="filingStatus">Filing Status</label>
+            <select id="filingStatus" name="filingStatus">
+              <option value="married" selected>Married filing jointly</option>
+              <option value="single">Single</option>
+              <option value="mfs">Married filing separately (lived together)</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="spousesOnMedicare">Spouses on Medicare (in 2028)</label>
+            <select id="spousesOnMedicare" name="spousesOnMedicare">
+              <option value="2" selected>2 spouses (both on Medicare)</option>
+              <option value="1">1 spouse on Medicare</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="benchmarkYear">IRMAA Threshold Benchmark</label>
+            <select id="benchmarkYear" name="benchmarkYear">
+              <option value="2028" selected>Projected 2028 (~2.7% CPI &mdash; Default for 2026 Conversions)</option>
+              <option value="2027">Official 2027 Brackets (Conservative Safe Floor)</option>
+              <option value="2026">Official 2026 Brackets (Ultra-Conservative Floor)</option>
+            </select>
+          </div>
+
+          <div class="form-row">
+            <label for="safetyBuffer">
+              Safety Cushion Below Cliff ($)
+              <span class="hint">Protects against year-end dividends or interest surprises</span>
+            </label>
+            <input type="text" id="safetyBuffer" name="safetyBuffer" class="money-input" value="3,000" />
+          </div>
+
+          <hr class="divider" />
+          <h2>2. 2026 Income Inputs (Before Roth Conversion)</h2>
+
+          <div class="form-row">
+            <label for="grossSocialSecurity">
+              Gross Social Security Benefits ($)
+              <span class="hint">Calculator automatically counts up to 85% max taxable portion</span>
+            </label>
+            <input type="text" id="grossSocialSecurity" name="grossSocialSecurity" class="money-input" value="60,000" />
+          </div>
+
+          <div class="form-row">
+            <label for="rmdAndPension">
+              RMDs, Pensions &amp; Taxable IRA Withdrawals ($)
+              <span class="hint">100% included in AGI (exclude QCDs)</span>
+            </label>
+            <input type="text" id="rmdAndPension" name="rmdAndPension" class="money-input" value="0" />
+          </div>
+
+          <div class="form-row">
+            <label for="investmentIncome">
+              Taxable Interest, Dividends &amp; Net Capital Gains ($)
+              <span class="hint">100% included in AGI</span>
+            </label>
+            <input type="text" id="investmentIncome" name="investmentIncome" class="money-input" value="5,000" />
+          </div>
+
+          <div class="form-row">
+            <label for="taxExemptInterest">
+              Tax-Exempt Municipal Bond Interest ($)
+              <span class="hint">Form 1040 Line 2a &mdash; Medicare adds 100% back for IRMAA MAGI</span>
+            </label>
+            <input type="text" id="taxExemptInterest" name="taxExemptInterest" class="money-input" value="0" />
+          </div>
+
+          <div class="form-row">
+            <label for="otherAgi">
+              Other AGI Income / Adjustments ($)
+              <span class="hint">Wages, business income, minus above-the-line deductions</span>
+            </label>
+            <input type="text" id="otherAgi" name="otherAgi" class="money-input" value="0" />
+          </div>
+
+          <hr class="divider" />
+          <h2>3. Planned 2026 Roth Conversion</h2>
+
+          <div class="form-row">
+            <label for="plannedConversion">
+              Planned Roth Conversion Amount ($)
+              <span class="hint">100% added to 2026 MAGI</span>
+            </label>
+            <input type="text" id="plannedConversion" name="plannedConversion" class="money-input" value="135,220" />
+          </div>
+        </form>
+      </section>
+
+      <section class="results-column">
+        <div class="card highlight-card" id="statusCard">
+          <div class="status-label" id="statusLabel">SAFE &mdash; BELOW NEXT IRMAA CLIFF</div>
+          <div class="big-number" id="maxSafeConversion">$0</div>
+          <div class="big-caption">Max Safe Roth Conversion to Stay in <strong id="baseTierName">Tier 0 (Standard)</strong></div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span class="kpi-title">Remaining Cushion After Planned Conversion</span>
+              <span class="kpi-value" id="remainingMargin">$0</span>
+            </div>
+            <div class="kpi-box">
+              <span class="kpi-title">2028 Annual Household IRMAA Surcharge</span>
+              <span class="kpi-value" id="annualSurcharge">$0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>MAGI Breakdown &amp; Cliff Analysis</h2>
+          <table class="breakdown-table">
+            <tbody>
+              <tr>
+                <td>Taxable Social Security (85% max)</td>
+                <td class="num" id="taxableSsOut">$0</td>
+              </tr>
+              <tr>
+                <td>All Other Pre-Conversion MAGI</td>
+                <td class="num" id="otherMagiOut">$0</td>
+              </tr>
+              <tr class="subtotal-row">
+                <td>Baseline 2026 MAGI (Before Conversion)</td>
+                <td class="num" id="baselineMagiOut">$0</td>
+              </tr>
+              <tr>
+                <td>Planned 2026 Roth Conversion</td>
+                <td class="num" id="plannedConvOut">$0</td>
+              </tr>
+              <tr class="total-row">
+                <td>Total Projected 2026 IRMAA MAGI</td>
+                <td class="num" id="totalMagiOut">$0</td>
+              </tr>
+              <tr>
+                <td>Target Tier Ceiling (<span id="targetCeilingTier">Tier 0</span>)</td>
+                <td class="num" id="targetCeilingOut">$0</td>
+              </tr>
+              <tr>
+                <td>Effective Ceiling After Safety Cushion</td>
+                <td class="num" id="effectiveCeilingOut">$0</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>IRMAA Tier Reference Table (<span id="tableYearLabel">Projected 2028</span>)</h2>
+          <table class="tier-table">
+            <thead>
+              <tr>
+                <th>Tier</th>
+                <th>MAGI Limit</th>
+                <th class="num">Annual Surcharge / Person</th>
+                <th class="num">Household / Yr</th>
+              </tr>
+            </thead>
+            <tbody id="tierTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="callout" id="advisorNote"></div>
+
+        <p class="disclaimer">
+          Educational planning model only, not tax or Medicare advice. Official 2028 IRMAA brackets and surcharges will be published by CMS in late 2027. Note: The federal standard deduction lowers taxable income, not IRMAA MAGI.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <script src="calculator.js"></script>
+</body>
+</html>
